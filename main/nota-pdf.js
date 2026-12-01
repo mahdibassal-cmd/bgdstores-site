@@ -149,8 +149,12 @@
     const frete = money(h.frete);
     const caxinha = money(h.caxinha_natal);
     const desconto = money(h.desconto);
-    const headerTotal = h.total != null && h.total !== "" ? money(h.total) : (h.nota_total != null && h.nota_total !== "" ? money(h.nota_total) : null);
-    const total = headerTotal != null ? headerTotal : money(subtotal + frete + caxinha - desconto);
+    /* TOTAL follows the on-screen recibo: sum of line totals + frete + caxinha.
+       Do not use h.total — baixarDeApi used to spread the first v_nota_itens
+       row as the header, and that row's `total` is the first line (e.g. nota
+       1187: Subtotal 17.850,00 but TOTAL 1.260,00 = 6 × Elite 210).
+       notasInfo also does not send notas.total, so the line amount won. */
+    const total = money(subtotal + frete + caxinha - desconto);
     const pagamentos = (pays || []).map(g => ({
       metodo: String(g.metodo || ""),
       label: payLabel(g.metodo, labels),
@@ -491,7 +495,10 @@
       const L = await api.notasInfo([nid]).catch(() => []);
       info = (L && L[0]) || {};
     }
-    const h = { ...((R0 && R0[0]) || (HD && HD[0]) || {}), ...info };
+    const row0 = (R0 && R0[0]) || (HD && HD[0]) || {};
+    /* Drop line-level `total` so it cannot be mistaken for notas.total. */
+    const { total: _ignoredLineTotal, ...headRow } = row0;
+    const h = { ...headRow, ...info };
     const model = buildModel(nid, h, R0 || [], PGN || [], opts);
     download(model);
     return model;
