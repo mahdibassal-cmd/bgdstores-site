@@ -2218,6 +2218,12 @@ async function viewNota() {
   if ($("#origem") && $("#origem").tagName === "SELECT") $("#origem").onchange = () => { showDisp(); const p = P.find(x => x.sku === $("#sku").value); if (p) { $("#sel").innerHTML = selTxt(p); if (me.role === "admin" && origemSel() !== "especial" && origemSel() !== "brascol") api.costs().then(C => { const c = (C || []).find(x => x.sku === p.sku); if (c && c.custo != null && $("#sku").value === p.sku && origemSel() !== "especial" && origemSel() !== "brascol") $("#sel").innerHTML += ` · custo <b>${brl(c.custo)}</b>`; }).catch(() => {}); } };
   draw(); $("#bq").focus();
 }
+async function baixarNotaPdf(nid) {
+  try {
+    if (!globalThis.BAGDA_NOTA_PDF || !BAGDA_NOTA_PDF.baixarDeApi) throw new Error("Gerador de PDF não carregou");
+    await BAGDA_NOTA_PDF.baixarDeApi(nid, api, { payLabels: PAYL });
+  } catch (e) { toast(e.message || "Não foi possível gerar o PDF"); }
+}
 async function viewRecibo(nid, back) {
   const [R0, PGN] = await Promise.all([api.nota(nid), api.notaPag(nid)]), HD = R0.length ? [] : await api.notaHead(nid).catch(() => []); if (!R0.length && !HD.length) return toast("Nota não encontrada");
   const admDev = me.role === "admin";
@@ -2240,11 +2246,11 @@ async function viewRecibo(nid, back) {
       <label class="dev-opt"><input type="radio" name="dev-ace" value="caixa"> Estorno no caixa</label>
       <select id="dev-caixa" hidden></select></div>
     <button type="button" class="btn danger" id="dev-go">Confirmar devolução</button></div>` : (admDev && h.status !== "cancelada" ? `<div class="dev-box noprint"><p class="muted">Nenhum item restante para devolver nesta nota.</p></div>` : "");
-  app.innerHTML = `<div class="noprint" style="margin-bottom:12px">${back ? '<button class="btn ghost" id="bk">Voltar</button> ' : ""}<button class="btn gold" id="pr">Imprimir / Salvar PDF</button> <button class="btn ghost" id="nv">Nova nota</button>${podeDev ? ' <button class="btn ghost" id="dev-open">Devolver item</button>' : ""}</div>
+  app.innerHTML = `<div class="noprint" style="margin-bottom:12px">${back ? '<button class="btn ghost" id="bk">Voltar</button> ' : ""}<button class="btn gold" id="pr">Imprimir / Salvar PDF</button> <button class="btn ghost" id="bpdf">Baixar PDF</button> <button class="btn ghost" id="nv">Nova nota</button>${podeDev ? ' <button class="btn ghost" id="dev-open">Devolver item</button>' : ""}</div>
   ${cancelBloco(h)}
   ${reciboTxt("BAGDA STORES", nid, h, R, tot, PGN.map(g => (PAYL[g.metodo] || g.metodo) + (PGN.length > 1 ? " R$ " + rnum(g.valor) : "")), h.status === "cancelada")}
   ${hist}${form}`;
-  $("#pr").onclick = () => window.print(); $("#nv").onclick = () => go("nota"); if ($("#bk")) $("#bk").onclick = back;
+  $("#pr").onclick = () => window.print(); if ($("#bpdf")) $("#bpdf").onclick = () => baixarNotaPdf(nid); $("#nv").onclick = () => go("nota"); if ($("#bk")) $("#bk").onclick = back;
   const box = $("#devbox"); if (box && $("#dev-open")) { box.hidden = !!recs.length; $("#dev-open").onclick = () => { box.hidden = !box.hidden; }; }
   if (box) {
     const qMax = () => { const o = $("#dev-sale").selectedOptions[0]; return o ? +o.dataset.qtd : 1; };
@@ -2300,7 +2306,7 @@ async function viewNotas() {
     let last = "", rows = "";
     for (const n of L) { const d = new Date(n.created_at), k = dkey(d);
       if (k !== last) { rows += `<tr class="sep"><th colspan="${cols}">${esc(label(d))}</th></tr>`; last = k; }
-      rows += `<tr><td>${String(n.nota_id).padStart(6, "0")}</td><td>${esc(dt(d))}</td><td>${cli(n) ? esc(cli(n)) : "—"}</td>${temAt ? `<td class="atd">${n.atendido_por ? esc(AT.label(n.atendido_por)) : '<span class="muted">—</span>'}</td>` : ""}<td>${esc(String(n.pagamento || "").split("+").map(m => PAYL[m] || m).join(" + "))}${n.status === "cancelada" ? ` <b class="warn">CANCELADA</b><br><small>Motivo: ${esc(cancelMotivoTxt(n) || "não informado")}</small>${cancelQuem(n) ? `<br><small class="muted">${esc(cancelQuem(n))}</small>` : ""}` : ""}</td>${adm ? `<td>${esc(n.handle)}</td>` : ""}<td class="n">${brl(n.total)}</td><td><button class="ver" data-n="${n.nota_id}">Ver / imprimir</button>${adm && n.status !== "cancelada" ? ` <button class="cx" data-n="${n.nota_id}">Cancelar</button>` : ""}</td></tr>`; }
+      rows += `<tr><td>${String(n.nota_id).padStart(6, "0")}</td><td>${esc(dt(d))}</td><td>${cli(n) ? esc(cli(n)) : "—"}</td>${temAt ? `<td class="atd">${n.atendido_por ? esc(AT.label(n.atendido_por)) : '<span class="muted">—</span>'}</td>` : ""}<td>${esc(String(n.pagamento || "").split("+").map(m => PAYL[m] || m).join(" + "))}${n.status === "cancelada" ? ` <b class="warn">CANCELADA</b><br><small>Motivo: ${esc(cancelMotivoTxt(n) || "não informado")}</small>${cancelQuem(n) ? `<br><small class="muted">${esc(cancelQuem(n))}</small>` : ""}` : ""}</td>${adm ? `<td>${esc(n.handle)}</td>` : ""}<td class="n">${brl(n.total)}</td><td><button class="ver" data-n="${n.nota_id}">Ver / imprimir</button> <button class="bpdf" data-n="${n.nota_id}">Baixar PDF</button>${adm && n.status !== "cancelada" ? ` <button class="cx" data-n="${n.nota_id}">Cancelar</button>` : ""}</td></tr>`; }
     app.innerHTML = `<div class="card"><h2>${adm ? "Notas" : "Minhas notas"}</h2>
     ${adm ? (temSem ? `<label class="noprint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nsem" style="width:auto" ${onlySem ? "checked" : ""}> Paga Depois sem vencimento${nSem ? ` (${nSem})` : ""}</label><p class="muted">Notas antigas a prazo que ficaram sem data. Nada é alterado daqui — o admin corrige uma a uma.</p>` : `<p class="muted">O filtro Paga Depois sem vencimento depende de supabase-loja/migration-prazo-limite-2026-11-16.sql.</p>`) : ""}
     <label class="noprint">Buscar</label><input id="nq" class="noprint" placeholder="Nº, cliente, pagamento…" value="${esc(q)}" style="max-width:280px;margin-bottom:12px">
@@ -2311,6 +2317,7 @@ async function viewNotas() {
     if ($("#nsem")) $("#nsem").onchange = () => draw($("#nq").value, $("#nsem").checked);
     if ($("#natp")) $("#natp").onchange = () => { fAt = $("#natp").value; draw($("#nq").value, !!($("#nsem") && $("#nsem").checked)); };
     document.querySelectorAll(".ver").forEach(b => b.onclick = () => viewRecibo(+b.dataset.n));
+    document.querySelectorAll(".bpdf").forEach(b => b.onclick = () => baixarNotaPdf(+b.dataset.n));
     document.querySelectorAll(".cx").forEach(b => b.onclick = async () => { const m = await textBox("Cancelar nota", `Cancelar a nota <b>${String(b.dataset.n).padStart(6, "0")}</b>?<br><small>O motivo é <b>obrigatório</b> (mínimo 3 letras). Ele fica gravado na nota e aparece na lista, no extrato e no cupom. Sem motivo nada é cancelado. O estoque volta e o valor lançado em caixa é estornado.</small>`, "Cancelar nota", true, true);
       if (!m) return; try { await api.cancelarNota(+b.dataset.n, m.trim()); toast("Nota cancelada ✓"); viewNotas(); } catch (e) { toast(e.message); } });
   };
