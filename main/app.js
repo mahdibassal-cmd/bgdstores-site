@@ -296,6 +296,27 @@ if (!MOCK && !CONFIGURED) {
     async devolverItem(nota, sale, qtd, motivo, acerto, caixa) {
       return ok(await sb.rpc("devolver_item", { p_nota: nota, p_sale: sale, p_qtd: qtd, p_motivo: motivo || null, p_acerto: acerto || null, p_caixa: caixa == null ? null : caixa }));
     },
+    async editarNota(nota, items) {
+      const r = await sb.rpc("editar_nota_itens", { p_nota: nota, p_items: items });
+      if (r.error && /PGRST202|42883|editar_nota_itens|schema cache/i.test((r.error.code || "") + " " + (r.error.message || ""))) {
+        throw new Error("Editar nota ainda depende da atualização do banco (supabase-loja/migration-editar-devolver-nota-2026-12-01.sql). Nada foi alterado.");
+      }
+      return ok(r);
+    },
+    async devolverNota(nota, motivo) {
+      const r = await sb.rpc("devolver_nota", { p_nota: nota, p_motivo: motivo || null });
+      if (r.error && /PGRST202|42883|devolver_nota|schema cache/i.test((r.error.code || "") + " " + (r.error.message || ""))) {
+        const n = await this.nota(nota);
+        const linhas = (n || []).filter(x => Number(x.qtd) > 0);
+        if (!linhas.length) throw new Error("Nenhum item para devolver nesta nota");
+        let last = null;
+        for (const s of linhas) {
+          last = await this.devolverItem(nota, s.sale_id || s.id, s.qtd, motivo || null, null, null);
+        }
+        return { nota_id: nota, fallback: true, itens: linhas.length, nota_total_depois: last && last.nota_total_depois, caixa_movido: false };
+      }
+      return ok(r);
+    },
     async devolucoesNota(nid) {
       const r = await sb.rpc("listar_devolucoes_nota", { p_nota: nid });
       if (r.error && /PGRST202|42883|listar_devolucoes_nota/.test((r.error.code || "") + " " + (r.error.message || ""))) return [];
@@ -871,41 +892,172 @@ if (!MOCK && !CONFIGURED) {
       const prazo = PG.filter(g => g.nota_id === nota && g.metodo === "prazo").reduce((a, g) => a + Number(g.valor), 0);
       const rec = AL.filter(x => x.nota_id === nota).reduce((a, x) => a + Number(x.valor || 0), 0);
       const aberto = Math.max(Math.round((prazo - rec) * 100) / 100, 0);
+      const netCx = MV.filter(m => m.nota_id === nota).reduce((a, m) => a + (m.tipo === "venda" || m.tipo === "entrada" ? Number(m.valor) : m.tipo === "estorno" ? -Number(m.valor) : 0), 0);
+      const paga = !!(n.lancada_em || n.caixa_lancada_id || n.cxesp_lancada_em || n.cxesp_mov || netCx > 0.001 || rec > 0.001);
       const baixa = Math.min(valor, aberto);
-      const pago = Math.round((valor - baixa) * 100) / 100;
+      const pago = paga ? Math.round((valor - baixa) * 100) / 100 : 0;
       let kind = "saldo", creditoId = null, movId = null;
-      if (pago > 0) {
-        kind = String(acerto || "").toLowerCase();
-        if (kind !== "credito" && kind !== "caixa") throw new Error("Esta nota já tem valor pago. Escolha crédito do cliente ou estorno no caixa");
-        if (kind === "credito") {
-          if (!n.cliente_id) throw new Error("Escolha o cliente cadastrado para lançar o crédito");
-          creditoId = id++;
-          CR.push({ id: creditoId, cliente_id: n.cliente_id, tipo: "entrada", valor: pago, obs: "Devolução nota " + String(nota).padStart(6, "0"), nota_id: nota, handle: meU.handle, created_at: new Date().toISOString() });
-        } else {
-          if (caixa == null) throw new Error("Escolha o caixa do estorno");
-          if (!CX.find(c => c.caixa_id === +caixa && c.ativo !== false)) throw new Error("Caixa não encontrado");
-          mov(+caixa, "estorno", pago, `Devolução nota ${String(nota).padStart(6, "0")} · ${s.sku} x${qtd}`, nota, meU);
-          movId = MV[MV.length - 1].id;
-        }
-      } else if (acerto && !["", "saldo"].includes(String(acerto).toLowerCase())) {
-        throw new Error("Esta nota não tem valor pago a acertar — a devolução só reduz o saldo");
+      if (!paga) {
+        kind = "saldo";
+      } else if (pago > 0) {
+        if (!n.cliente_id) throw new Error("Esta nota já foi paga ou lançada. Cadastre o cliente na nota para lançar o crédito da devolução. A devolução não tira dinheiro de nenhum caixa.");
+        kind = "credito";
+        creditoId = id++;
+        CR.push({ id: creditoId, cliente_id: n.cliente_id, tipo: "entrada", valor: pago, obs: "Devolução nota " + String(nota).padStart(6, "0"), nota_id: nota, handle: meU.handle, created_at: new Date().toISOString() });
       }
       devolverItem({ sku: s.sku, qtd, origem: s.origem, custo: s.custo });
       if (qtd === s.qtd) IT.splice(IT.indexOf(s), 1); else { s.qtd -= qtd; s.total = s.qtd * s.preco_vendido; }
       const merch = IT.filter(i => i.nota_id === nota).reduce((a, i) => a + Number(i.total), 0);
       n.total = Math.round((merch + Number(n.frete || 0) + Number(n.caxinha_natal || 0)) * 100) / 100;
-      let rest = baixa;
+      let rest = Math.round((PG.filter(x => x.nota_id === nota).reduce((a, g) => a + Number(g.valor), 0) - n.total) * 100) / 100;
       for (const g of PG.filter(x => x.nota_id === nota && x.metodo === "prazo")) {
         if (rest <= 0) break;
         if (g.valor <= rest) { rest = Math.round((rest - g.valor) * 100) / 100; PG.splice(PG.indexOf(g), 1); }
         else { g.valor = Math.round((g.valor - rest) * 100) / 100; rest = 0; }
       }
-      const row = { id: id++, nota_id: nota, sale_id: s.sale_id, sku: s.sku, qtd, preco_unit: s.preco_vendido, valor, estoque_origem: s.origem === "especial" || s.origem === "brascol" ? s.origem : "principal", motivo: motivo || null, acerto: kind, caixa_id: kind === "caixa" ? +caixa : null, credito_id: creditoId, mov_id: movId, handle: meU.handle, nome: meU.nome, created_at: new Date().toISOString() };
+      if (rest > 0) {
+        for (const g of PG.filter(x => x.nota_id === nota && x.metodo !== "prazo").reverse()) {
+          if (rest <= 0) break;
+          if (g.valor <= rest) { rest = Math.round((rest - g.valor) * 100) / 100; PG.splice(PG.indexOf(g), 1); }
+          else { g.valor = Math.round((g.valor - rest) * 100) / 100; rest = 0; }
+        }
+      }
+      const row = { id: id++, nota_id: nota, sale_id: s.sale_id, sku: s.sku, qtd, preco_unit: s.preco_vendido, valor, estoque_origem: s.origem === "especial" || s.origem === "brascol" ? s.origem : "principal", motivo: motivo || null, acerto: kind, caixa_id: null, credito_id: creditoId, mov_id: null, handle: meU.handle, nome: meU.nome, created_at: new Date().toISOString() };
       DV.push(row);
       const prazo2 = PG.filter(g => g.nota_id === nota && g.metodo === "prazo").reduce((a, g) => a + Number(g.valor), 0);
       return { ...row, nota_total_depois: n.total, aberto_depois: Math.max(Math.round((prazo2 - rec) * 100) / 100, 0) };
     },
     async devolucoesNota(nid) { if (role !== "admin") throw new Error("Somente admin"); return DV.filter(d => d.nota_id === nid); },
+    async devolverNota(nid, motivo) {
+      if (role !== "admin") throw new Error("Somente admin");
+      const linhas = IT.filter(i => i.nota_id === nid && Number(i.qtd) > 0).map(i => ({ sale_id: i.sale_id, qtd: i.qtd }));
+      if (!linhas.length) throw new Error("Nenhum item para devolver nesta nota");
+      let last = null;
+      for (const s of linhas) last = await this.devolverItem(nid, s.sale_id, s.qtd, motivo || null, null, null);
+      return { nota_id: nid, itens: linhas.length, nota_total_depois: last && last.nota_total_depois, caixa_movido: false };
+    },
+    async editarNota(nid, items) {
+      if (role !== "admin") throw new Error("Somente admin");
+      const n = N.find(x => x.nota_id === nid);
+      if (!n) throw new Error("Nota não encontrada");
+      if (n.status === "cancelada") throw new Error("Nota cancelada");
+      if (String(n.obs_pagamento || "").startsWith("DÍVIDA ANTERIOR")) throw new Error("Nota de dívida anterior, sem mercadoria");
+      if ([124, 247, 504, 509].includes(nid)) throw new Error("Esta nota não pode ser alterada");
+      const cli = n.cliente_id ? CL.find(c => c.id === n.cliente_id) : null;
+      if (cli && /kiosk|quiosque|my perfume/i.test(cli.nome || "")) throw new Error("Esta nota é do quiosque. A edição no kiosk precisa ser feita à parte — nada foi alterado");
+      const rows = Array.isArray(items) ? items : [];
+      if (!rows.length) throw new Error("Informe ao menos um item. Para devolver a nota inteira, use Devolver.");
+      const seen = new Set();
+      const norm = rows.map(it => {
+        const sku = String(it.sku || "").trim();
+        const qtd = +it.qtd, preco = Math.round((+it.preco_vendido) * 100) / 100;
+        const origem = it.estoque_origem === "especial" || it.origem === "especial" ? "especial" : it.estoque_origem === "brascol" || it.origem === "brascol" ? "brascol" : "principal";
+        const sale_id = it.sale_id == null || it.sale_id === "" ? null : +it.sale_id;
+        if (!sku) throw new Error("SKU inválido");
+        if (!(qtd > 0) || !Number.isInteger(qtd)) throw new Error("Informe a quantidade de " + sku);
+        if (!(preco >= 0)) throw new Error("Informe o preço unitário de " + sku);
+        if (sale_id != null) {
+          if (seen.has(sale_id)) throw new Error("Linha repetida na edição");
+          seen.add(sale_id);
+          const s = IT.find(i => i.nota_id === nid && Number(i.sale_id) === sale_id);
+          if (!s) throw new Error("Item não encontrado nesta nota");
+          if (s.sku !== sku) throw new Error("Não é possível trocar o SKU da linha; remova e adicione outra");
+        } else if (!P.some(p => p.sku === sku && p.ativo !== false)) {
+          throw new Error("Produto não encontrado ou inativo (" + sku + ")");
+        }
+        return { sku, qtd, preco, origem, sale_id };
+      });
+      const vender = (sku, origem, qtd) => {
+        if (!(qtd > 0)) return;
+        if (origem === "especial") {
+          const d = DE.find(x => x.sku === sku);
+          if (!d || d.qtd < qtd) throw new Error("Depósito Especial sem estoque suficiente (" + sku + ")");
+          d.qtd -= qtd;
+        } else if (origem === "brascol") {
+          const d = DB.find(x => x.sku === sku);
+          if (!d || d.qtd < qtd) throw new Error("Depósito BRASCOL sem estoque suficiente (" + sku + ")");
+          d.qtd -= qtd;
+        } else {
+          const p = P.find(x => x.sku === sku);
+          if (!p || p.estoque < qtd) throw new Error("Estoque insuficiente ou produto inativo (" + sku + ")");
+          p.estoque -= qtd;
+        }
+      };
+      for (const s of IT.filter(i => i.nota_id === nid && !seen.has(Number(i.sale_id)))) {
+        devolverItem({ sku: s.sku, qtd: s.qtd, origem: s.origem, custo: s.custo });
+        IT.splice(IT.indexOf(s), 1);
+      }
+      let novas = 0, alts = 0;
+      for (const it of norm.filter(x => x.sale_id != null)) {
+        const s = IT.find(i => i.nota_id === nid && Number(i.sale_id) === it.sale_id);
+        const d = s.qtd - it.qtd;
+        if (d > 0) devolverItem({ sku: s.sku, qtd: d, origem: s.origem, custo: s.custo });
+        if (d < 0) vender(s.sku, s.origem || "principal", -d);
+        if (s.qtd !== it.qtd || Number(s.preco_vendido) !== it.preco) {
+          s.qtd = it.qtd; s.preco_vendido = it.preco; s.total = it.qtd * it.preco; alts++;
+        }
+      }
+      for (const it of norm.filter(x => x.sale_id == null)) {
+        vender(it.sku, it.origem, it.qtd);
+        const p = P.find(x => x.sku === it.sku) || {};
+        IT.push({ nota_id: nid, sale_id: id++, sku: it.sku, qtd: it.qtd, preco_vendido: it.preco, total: it.qtd * it.preco, origem: it.origem, marca: p.marca, produto: p.produto, tamanho: p.tamanho, custo: 0 });
+        novas++;
+      }
+      const totalAntes = n.total;
+      const merch = IT.filter(i => i.nota_id === nid).reduce((a, i) => a + Number(i.total), 0);
+      n.total = Math.round((merch + Number(n.frete || 0) + Number(n.caxinha_natal || 0)) * 100) / 100;
+      const netCx = MV.filter(m => m.nota_id === nid).reduce((a, m) => a + (m.tipo === "venda" || m.tipo === "entrada" ? Number(m.valor) : m.tipo === "estorno" ? -Number(m.valor) : 0), 0);
+      const rec = AL.filter(x => x.nota_id === nid).reduce((a, x) => a + Number(x.valor || 0), 0);
+      const paga = !!(n.lancada_em || n.caixa_lancada_id || n.cxesp_lancada_em || n.cxesp_mov || netCx > 0.001 || rec > 0.001);
+      let soma = PG.filter(g => g.nota_id === nid).reduce((a, g) => a + Number(g.valor), 0);
+      let rest = Math.round((soma - n.total) * 100) / 100;
+      let alerta = null, diff = 0;
+      const shrinkPrazo = () => {
+        for (const g of PG.filter(x => x.nota_id === nid && x.metodo === "prazo")) {
+          if (rest <= 0) break;
+          if (g.valor <= rest) { rest = Math.round((rest - g.valor) * 100) / 100; PG.splice(PG.indexOf(g), 1); }
+          else { g.valor = Math.round((g.valor - rest) * 100) / 100; rest = 0; }
+        }
+      };
+      const growPrazo = (inc) => {
+        const g = [...PG.filter(x => x.nota_id === nid && x.metodo === "prazo")].pop();
+        if (g) g.valor = Math.round((g.valor + inc) * 100) / 100;
+        else PG.push({ id: id++, nota_id: nid, metodo: "prazo", valor: inc });
+      };
+      if (!paga) {
+        shrinkPrazo();
+        if (rest > 0) {
+          for (const g of PG.filter(x => x.nota_id === nid && x.metodo !== "prazo").reverse()) {
+            if (rest <= 0) break;
+            if (g.valor <= rest) { rest = Math.round((rest - g.valor) * 100) / 100; PG.splice(PG.indexOf(g), 1); }
+            else { g.valor = Math.round((g.valor - rest) * 100) / 100; rest = 0; }
+          }
+        }
+        if (rest < 0) {
+          if (PG.some(x => x.nota_id === nid && x.metodo === "prazo") || !PG.some(x => x.nota_id === nid)) growPrazo(-rest);
+          else {
+            const g = [...PG.filter(x => x.nota_id === nid)].pop();
+            g.valor = Math.round((g.valor + (-rest)) * 100) / 100;
+          }
+          rest = 0;
+        }
+      } else {
+        shrinkPrazo();
+        if (rest < 0) {
+          growPrazo(-rest);
+          diff = -rest;
+          alerta = "Nota já lançada. Diferença de R$ " + rnum(diff) + " ficou em Paga Depois. Nenhum caixa foi alterado.";
+          rest = 0;
+        }
+        if (rest > 0) {
+          diff = rest;
+          alerta = "Nota já lançada. O caixa não foi estornado. Ficou uma diferença de R$ " + rnum(diff) + " em relação ao novo total.";
+        }
+      }
+      const prazoDepois = PG.filter(g => g.nota_id === nid && g.metodo === "prazo").reduce((a, g) => a + Number(g.valor), 0);
+      const pagsDepois = PG.filter(g => g.nota_id === nid).reduce((a, g) => a + Number(g.valor), 0);
+      return { nota_id: nid, total_antes: totalAntes, total_depois: n.total, prazo_depois: prazoDepois, pagamentos_depois: pagsDepois, linhas_novas: novas, linhas_alteradas: alts, lancada: paga, net_caixa: netCx, diferenca: diff, alerta, caixa_movido: false };
+    },
     async cancelarNota(nid, motivo) { if (role !== "admin") throw new Error("Só admin cancela nota"); if (String(motivo || "").trim().length < 3) throw new Error("Informe o motivo"); const n = N.find(x => x.nota_id === nid); if (n.status === "cancelada") throw new Error("Nota já cancelada");
       if (DV.some(d => d.nota_id === nid)) throw new Error("Esta nota tem devolução. Não dá para cancelar e devolver o estoque outra vez. Devolva os itens restantes pela opção Devolver item.");
       IT.filter(i => i.nota_id === nid).forEach(devolverItem);
@@ -2234,55 +2386,146 @@ async function viewRecibo(nid, back) {
   let recs = [];
   if (admDev && api.devolucoesNota) { try { recs = await api.devolucoesNota(nid) || []; } catch { recs = []; } }
   const linhas = Rraw.filter(r => Number(r.qtd) > 0);
-  const podeDev = admDev && h.status !== "cancelada" && linhas.length && !String(h.obs_pagamento || "").startsWith("DÍVIDA ANTERIOR");
-  const acertoPago = prazo + 0.001 < tot && PGN.some(g => g.metodo !== "prazo");
+  const EN = globalThis.BAGDA_EDITAR_NOTA;
+  const podeDev = EN ? EN.canDevolver(me, { ...h, nota_id: nid }, linhas) : (admDev && h.status !== "cancelada" && linhas.length && !String(h.obs_pagamento || "").startsWith("DÍVIDA ANTERIOR"));
+  const podeEditar = EN ? EN.canEdit(me, { ...h, nota_id: nid }) : (admDev && h.status !== "cancelada" && !String(h.obs_pagamento || "").startsWith("DÍVIDA ANTERIOR") && ![124, 247, 504, 509].includes(+nid));
+  const notaPaga = !!(h.lancada_em || h.caixa_lancada_id || h.cxesp_lancada_em || h.cxesp_mov_id || h.tem_movimento);
   const hist = recs.length ? `<div class="dev-box noprint"><h3>Devoluções</h3><table class="dev-hist"><thead><tr><th>Quando</th><th>Item</th><th class="n">Qtd</th><th class="n">Valor</th><th>Acerto</th><th>Por</th></tr></thead><tbody>${recs.map(d => `<tr><td>${esc(quandoSP(d.created_at))}</td><td>${esc(d.sku)}</td><td class="n">${d.qtd}</td><td class="n">${brl(d.valor)}</td><td>${esc({ saldo: "Saldo (Paga Depois)", credito: "Crédito do cliente", caixa: d.caixa_nome ? "Estorno · " + d.caixa_nome : "Estorno no caixa" }[d.acerto] || d.acerto)}${d.motivo ? `<div class="muted">${esc(d.motivo)}</div>` : ""}</td><td>${esc(d.handle || d.nome || "")}</td></tr>`).join("")}</tbody></table></div>` : "";
-  const form = podeDev ? `<div class="dev-box noprint" id="devbox"><h3>Devolver item</h3><p class="muted">Só admin. O estoque volta para a origem da linha (Principal, Especial ou BRASCOL). Em Paga Depois em aberto, o saldo cai. Se a nota já foi paga, escolha crédito do cliente ou estorno num caixa.</p>
+  const form = podeDev ? `<div class="dev-box noprint" id="devbox"><h3>Devolver</h3><p class="muted">Só admin. O estoque volta para a origem da linha (Principal, Especial ou BRASCOL). Se a nota ainda não foi lançada, o total e o pagamento caem e ela permanece em Notas p/ lançar. Se já foi paga ou lançada, o valor vira crédito do cliente — nada sai de nenhum caixa.</p>
     <div class="grid"><div><label for="dev-sale">Item</label><select id="dev-sale">${linhas.map(r => `<option value="${r.sale_id}" data-qtd="${r.qtd}" data-preco="${r.preco_vendido}">${esc(r.sku)} · ${esc(r.marca || "")} ${esc(r.produto || "")} · ${r.qtd} un · ${brl(r.preco_vendido)} · ${(globalThis.BAGDA_VENDA_ORIGEM && globalThis.BAGDA_VENDA_ORIGEM.origemLabel(r.estoque_origem)) || (r.estoque_origem === "especial" ? "Especial" : r.estoque_origem === "brascol" ? "BRASCOL" : "Principal")}</option>`).join("")}</select></div>
     <div><label for="dev-qtd">Quantidade</label><input id="dev-qtd" type="number" min="1" step="1" value="1"></div></div>
     <label for="dev-mot">Motivo (opcional)</label><input id="dev-mot" maxlength="300" placeholder="Ex.: cliente devolveu, embalagem aberta…">
-    <div id="dev-acerto" ${prazo >= tot - 0.001 ? "hidden" : ""}><label>Acerto do valor já pago</label>
-      <label class="dev-opt"><input type="radio" name="dev-ace" value="credito" checked> Crédito do cliente</label>
-      <label class="dev-opt"><input type="radio" name="dev-ace" value="caixa"> Estorno no caixa</label>
-      <select id="dev-caixa" hidden></select></div>
-    <button type="button" class="btn danger" id="dev-go">Confirmar devolução</button></div>` : (admDev && h.status !== "cancelada" ? `<div class="dev-box noprint"><p class="muted">Nenhum item restante para devolver nesta nota.</p></div>` : "");
-  app.innerHTML = `<div class="noprint" style="margin-bottom:12px">${back ? '<button class="btn ghost" id="bk">Voltar</button> ' : ""}<button class="btn gold" id="pr">Imprimir / Salvar PDF</button> <button class="btn ghost" id="bpdf">Baixar PDF</button> <button class="btn ghost" id="nv">Nova nota</button>${podeDev ? ' <button class="btn ghost" id="dev-open">Devolver item</button>' : ""}</div>
+    <div id="dev-acerto" ${notaPaga ? "" : "hidden"}><p class="muted">Acerto do valor já pago: crédito do cliente. A devolução não estorna caixa.</p></div>
+    <button type="button" class="btn danger" id="dev-go">Confirmar devolução</button>
+    <button type="button" class="btn danger" id="dev-all" style="margin-left:8px">Devolver nota inteira</button></div>` : (admDev && h.status !== "cancelada" ? `<div class="dev-box noprint"><p class="muted">Nenhum item restante para devolver nesta nota.</p></div>` : "");
+  const editBox = podeEditar ? `<div class="dev-box noprint" id="editbox"><h3>Editar nota</h3><p class="muted">Só admin. Altere quantidade e preço, remova linhas ou adicione itens. O total e o Paga Depois são recalculados (o saldo do cliente acompanha). O estoque sai ou volta da mesma origem. Se a nota já foi lançada com dinheiro em um caixa, o caixa não é mexido — a diferença aparece como aviso.</p>
+    <p class="warn" id="edit-alerta" hidden></p>
+    <table id="edit-it" class="edit-it"></table>
+    <div class="edit-add">
+      <label for="edit-bq">Adicionar produto</label>
+      <input id="edit-bq" type="search" autocomplete="off" placeholder="Digite nome, marca ou SKU…">
+      <ul id="edit-sug" class="sug"></ul>
+      <input type="hidden" id="edit-sku">
+      <div class="grid">
+        <div><label for="edit-origem">Estoque</label><select id="edit-origem"><option value="principal">Principal</option>${me.role === "admin" || me.role === "estoque" ? '<option value="especial">Especial</option>' : ""}${me.role === "admin" ? '<option value="brascol">BRASCOL</option>' : ""}</select></div>
+        <div><label for="edit-q">Qtd</label><input id="edit-q" type="number" min="1" step="1" value="1"></div>
+        <div><label for="edit-pv">Preço un. (R$)</label><input id="edit-pv" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+      <button type="button" class="btn ghost" id="edit-add">+ Adicionar item</button>
+    </div>
+    <p class="muted">Novo total: <b id="edit-tot">${brl(tot + Number(h.frete || 0) + Number(h.caxinha_natal || 0))}</b> · Paga Depois previsto: <b id="edit-prazo">${brl(prazo)}</b></p>
+    <button type="button" class="btn gold" id="edit-go">Salvar alterações</button></div>` : "";
+  app.innerHTML = `<div class="noprint" style="margin-bottom:12px">${back ? '<button class="btn ghost" id="bk">Voltar</button> ' : ""}<button class="btn gold" id="pr">Imprimir / Salvar PDF</button> <button class="btn ghost" id="bpdf">Baixar PDF</button> <button class="btn ghost" id="nv">Nova nota</button>${podeEditar ? ' <button class="btn ghost" id="edit-open">Editar nota</button>' : ""}${podeDev ? ' <button class="btn ghost" id="dev-open">Devolver</button>' : ""}</div>
   ${cancelBloco(h)}
   ${reciboTxt("BAGDA STORES", nid, h, R, tot, PGN.map(g => (PAYL[g.metodo] || g.metodo) + (PGN.length > 1 ? " R$ " + rnum(g.valor) : "")), h.status === "cancelada")}
-  ${hist}${form}`;
+  ${hist}${editBox}${form}`;
   $("#pr").onclick = () => window.print(); if ($("#bpdf")) $("#bpdf").onclick = () => baixarNotaPdf(nid); $("#nv").onclick = () => go("nota"); if ($("#bk")) $("#bk").onclick = back;
-  const box = $("#devbox"); if (box && $("#dev-open")) { box.hidden = !!recs.length; $("#dev-open").onclick = () => { box.hidden = !box.hidden; }; }
+  const box = $("#devbox"); if (box && $("#dev-open")) { box.hidden = true; $("#dev-open").onclick = () => { box.hidden = !box.hidden; const eb = $("#editbox"); if (eb && !box.hidden) eb.hidden = true; }; }
+  const ebox = $("#editbox"); if (ebox) ebox.hidden = true;
   if (box) {
     const qMax = () => { const o = $("#dev-sale").selectedOptions[0]; return o ? +o.dataset.qtd : 1; };
     const syncQ = () => { const inp = $("#dev-qtd"), m = qMax(); inp.max = m; if (+inp.value > m || !(+inp.value > 0)) inp.value = 1; };
     $("#dev-sale").onchange = syncQ; syncQ();
-    const fillCx = async () => {
-      const sel = $("#dev-caixa"); if (!sel || !api.caixasLista) return;
-      try {
-        const L = (await api.caixasLista()) || [];
-        sel.innerHTML = L.map(c => `<option value="${c.caixa_id}">${esc(c.nome)}</option>`).join("") || `<option value="">—</option>`;
-      } catch { sel.innerHTML = `<option value="">—</option>`; }
-    };
     const aceWrap = $("#dev-acerto");
-    if (aceWrap) {
-      aceWrap.querySelectorAll("input[name=dev-ace]").forEach(r => r.onchange = () => { $("#dev-caixa").hidden = aceWrap.querySelector("input[name=dev-ace]:checked")?.value !== "caixa"; });
-      fillCx();
-    }
     $("#dev-go").onclick = async () => {
       const sale = +$("#dev-sale").value, qtd = +$("#dev-qtd").value, motivo = ($("#dev-mot").value || "").trim();
       if (!(qtd > 0) || qtd > qMax()) return toast("Informe a quantidade");
-      const paidChoice = aceWrap && !aceWrap.hidden;
-      const acerto = paidChoice ? (aceWrap.querySelector("input[name=dev-ace]:checked") || {}).value : "saldo";
-      const caixa = acerto === "caixa" ? +$("#dev-caixa").value : null;
-      if (acerto === "caixa" && !caixa) return toast("Escolha o caixa do estorno");
+      const acerto = aceWrap && !aceWrap.hidden ? "credito" : "saldo";
       const linha = $("#dev-sale").selectedOptions[0], rot = linha ? linha.textContent : "";
-      if (!confirm(`Devolver ${qtd} un. de ${rot} na nota ${String(nid).padStart(6, "0")}? O estoque volta e o pedido é corrigido.`)) return;
+      if (!confirm(`Devolver ${qtd} un. de ${rot} na nota ${String(nid).padStart(6, "0")}? O estoque volta e o valor pago vira crédito do cliente. Nenhum caixa é estornado.`)) return;
       try {
-        await api.devolverItem(nid, sale, qtd, motivo || null, acerto, caixa);
+        await api.devolverItem(nid, sale, qtd, motivo || null, acerto, null);
         toast("Item devolvido ✓");
         viewRecibo(nid, back);
       } catch (e) { toast(e.message); }
     };
+    if ($("#dev-all")) $("#dev-all").onclick = async () => {
+      const motivo = ($("#dev-mot").value || "").trim();
+      if (!confirm(`Devolver a nota ${String(nid).padStart(6, "0")} inteira? O estoque de todas as linhas volta, o valor pago vira crédito do cliente e nenhum caixa é estornado.`)) return;
+      try {
+        if (!api.devolverNota) throw new Error("Devolver nota não está disponível");
+        await api.devolverNota(nid, motivo || null);
+        toast("Nota devolvida ✓");
+        viewRecibo(nid, back);
+      } catch (e) { toast(e.message); }
+    };
+  }
+  if (ebox) {
+    let editRows = linhas.map(r => ({ sale_id: r.sale_id, sku: r.sku, qtd: Number(r.qtd), preco_vendido: Number(r.preco_vendido), estoque_origem: r.estoque_origem, marca: r.marca, produto: r.produto, tamanho: r.tamanho }));
+    let catalogo = [], hi = 0, M = [];
+    const frete = Number(h.frete || 0), caxinha = Number(h.caxinha_natal || 0);
+    const rotulo = r => `${r.marca || ""} ${r.produto || ""} ${r.tamanho || ""}`.trim() || r.sku;
+    const origemL = o => (globalThis.BAGDA_VENDA_ORIGEM && globalThis.BAGDA_VENDA_ORIGEM.origemLabel(o)) || (o === "especial" ? "Especial" : o === "brascol" ? "BRASCOL" : "Principal");
+    const syncTot = () => {
+      const totN = EN ? EN.notaTotal(editRows, frete, caxinha) : editRows.reduce((a, r) => a + r.qtd * r.preco_vendido, 0) + frete + caxinha;
+      const pz = EN ? EN.prazoPrevisto(totN, PGN, notaPaga) : prazo;
+      if ($("#edit-tot")) $("#edit-tot").textContent = brl(totN);
+      if ($("#edit-prazo")) $("#edit-prazo").textContent = brl(pz);
+    };
+    const drawEdit = () => {
+      $("#edit-it").innerHTML = `<thead><tr><th>Produto</th><th>Origem</th><th class="n">Qtd</th><th class="n">Preço un.</th><th class="n">Total</th><th></th></tr></thead><tbody>` +
+        editRows.map((r, i) => `<tr data-i="${i}"><td>${esc(rotulo(r))} <small>${esc(r.sku)}</small></td><td>${esc(origemL(r.estoque_origem))}</td><td class="n"><input class="edit-q" data-i="${i}" type="number" min="1" step="1" value="${r.qtd}"></td><td class="n"><input class="edit-p" data-i="${i}" inputmode="decimal" value="${Number(r.preco_vendido).toFixed(2)}"></td><td class="n">${brl(r.qtd * r.preco_vendido)}</td><td><button type="button" class="rm edit-rm" data-i="${i}">✕</button></td></tr>`).join("") +
+        `</tbody>`;
+      document.querySelectorAll("#edit-it .edit-q").forEach(inp => inp.onchange = inp.oninput = () => { const i = +inp.dataset.i, v = +inp.value; if (editRows[i] && Number.isInteger(v) && v > 0) { editRows[i].qtd = v; drawEdit(); } });
+      document.querySelectorAll("#edit-it .edit-p").forEach(inp => inp.onchange = inp.oninput = () => { const i = +inp.dataset.i, v = Math.round(+String(inp.value).replace(",", ".") * 100) / 100; if (editRows[i] && v >= 0) { editRows[i].preco_vendido = v; } syncTot(); const td = inp.closest("tr") && inp.closest("tr").querySelectorAll("td")[4]; if (td && editRows[i]) td.textContent = brl(editRows[i].qtd * editRows[i].preco_vendido); });
+      document.querySelectorAll("#edit-it .edit-rm").forEach(b => b.onclick = () => { editRows.splice(+b.dataset.i, 1); drawEdit(); });
+      syncTot();
+    };
+    const matchP = (p, q) => {
+      const s = q.toLowerCase();
+      return [p.sku, p.marca, p.produto, p.tamanho].filter(Boolean).some(x => String(x).toLowerCase().includes(s));
+    };
+    const drawS = () => {
+      const q = ($("#edit-bq").value || "").trim();
+      M = q ? catalogo.filter(p => p.ativo !== false && matchP(p, q)).slice(0, 12) : [];
+      hi = Math.min(hi, Math.max(M.length - 1, 0));
+      $("#edit-sug").innerHTML = M.map((p, i) => `<li data-s="${esc(p.sku)}" class="${i === hi ? "hi" : ""}"><b>${esc(p.marca)} ${esc(p.produto)} ${esc(p.tamanho || "")}</b> <small>${esc(p.sku)} · ${brl(p.preco_venda)}</small></li>`).join("") || (q ? '<li class="off">Nada encontrado</li>' : "");
+      document.querySelectorAll("#edit-sug li[data-s]").forEach(li => li.onmousedown = ev => { ev.preventDefault(); pick(li.dataset.s); });
+    };
+    const pick = sku => {
+      const p = catalogo.find(x => x.sku === sku); if (!p) return;
+      $("#edit-sku").value = p.sku;
+      $("#edit-bq").value = `${p.marca} ${p.produto} ${p.tamanho || ""}`.trim();
+      $("#edit-sug").innerHTML = ""; M = [];
+      $("#edit-pv").value = "";
+      $("#edit-pv").placeholder = p.preco_venda != null ? Number(p.preco_venda).toFixed(2) : "";
+      $("#edit-q").focus();
+    };
+    $("#edit-bq").oninput = () => { hi = 0; $("#edit-sku").value = ""; drawS(); };
+    $("#edit-bq").onkeydown = ev => {
+      if (ev.key === "ArrowDown") { ev.preventDefault(); hi = Math.min(hi + 1, M.length - 1); drawS(); }
+      else if (ev.key === "ArrowUp") { ev.preventDefault(); hi = Math.max(hi - 1, 0); drawS(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); if (M[hi]) pick(M[hi].sku); }
+      else if (ev.key === "Escape") { $("#edit-bq").value = ""; $("#edit-sku").value = ""; drawS(); }
+    };
+    $("#edit-add").onclick = () => {
+      if (!$("#edit-sku").value && M[hi]) pick(M[hi].sku);
+      const sku = $("#edit-sku").value, p = catalogo.find(x => x.sku === sku);
+      const qtd = +$("#edit-q").value, pv = Math.round(+String($("#edit-pv").value).replace(",", ".") * 100) / 100;
+      if (!p) return toast("Escolha um produto");
+      if (!Number.isInteger(qtd) || qtd < 1) return toast("Quantidade inválida");
+      if (String($("#edit-pv").value).trim() === "" || !(pv >= 0)) return toast("Informe o preço vendido");
+      const origem = ($("#edit-origem") || {}).value || "principal";
+      editRows.push({ sku: p.sku, qtd, preco_vendido: pv, estoque_origem: origem, marca: p.marca, produto: p.produto, tamanho: p.tamanho });
+      $("#edit-bq").value = ""; $("#edit-sku").value = ""; $("#edit-pv").value = ""; $("#edit-q").value = 1; $("#edit-sug").innerHTML = "";
+      drawEdit();
+    };
+    $("#edit-go").onclick = async () => {
+      const err = EN ? EN.validarItems(editRows) : (!editRows.length ? "Informe ao menos um item. Para devolver a nota inteira, use Devolver." : null);
+      if (err) return toast(err);
+      if (!confirm(`Salvar alterações na nota ${String(nid).padStart(6, "0")}? O total e o Paga Depois serão recalculados e o estoque será ajustado. Nenhum caixa é mexido.`)) return;
+      try {
+        if (!api.editarNota) throw new Error("Editar nota não está disponível");
+        const payload = EN ? EN.itemsPayload(editRows) : editRows;
+        const r = await api.editarNota(nid, payload);
+        if (r && r.alerta) toast(r.alerta);
+        else toast("Nota atualizada ✓");
+        viewRecibo(nid, back);
+      } catch (e) { toast(e.message); }
+    };
+    if ($("#edit-open")) $("#edit-open").onclick = () => { ebox.hidden = !ebox.hidden; if (box && !ebox.hidden) box.hidden = true; if (!ebox.hidden) drawEdit(); };
+    api.products().then(P => { catalogo = Array.isArray(P) ? P : []; }).catch(() => { catalogo = []; });
+    drawEdit();
   }
 }
 async function viewNotas() {

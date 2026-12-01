@@ -214,3 +214,9 @@ html.a4 .cpa4{page:brascol-a4}
 .stk button.ver, .stk button.bpdf, .stk button.cx{margin:0 4px 0 0;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;border-radius:999px;cursor:pointer;border:1px solid var(--ln);background:#fff;color:var(--blue)}
 .stk button.bpdf{border-color:var(--gold, #c9a227);color:var(--ink)}
 html[data-theme=dark] .stk button.ver, html[data-theme=dark] .stk button.bpdf, html[data-theme=dark] .stk button.cx{background:#1d1a14;color:#e8c979;border-color:#d6b46a}
+
+.edit-it{width:100%;margin:8px 0 12px;border-collapse:collapse}
+.edit-it th,.edit-it td{padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.edit-it input{width:100%;max-width:110px;margin:0}
+.edit-add{margin:8px 0 12px}
+.edit-add .sug{margin:4px 0}
