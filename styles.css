@@ -130,7 +130,6 @@ h2{font-weight:500;font-size:clamp(34px,8.5vw,56px);line-height:1.04;letter-spac
 .gta-cash{white-space:nowrap}
 .gta-avista{font-size:.48em;font-weight:600;letter-spacing:.02em;white-space:nowrap}
 .gta-line{color:rgba(255,255,255,.88);margin:8px 0 0;font-size:16px}
-.gta-install{color:rgba(255,255,255,.9);margin:8px 0 0;font-size:clamp(16px,2.4vw,20px)}
 .gta-tag{display:inline-block;margin:10px 0 12px;padding:4px 8px;border:1px solid rgba(214,180,106,.55);color:#f3dc9c;font-size:11px;letter-spacing:.12em}
 .gta-sub{color:rgba(255,255,255,.8);margin:6px 0 0;font-size:16px}
 .gta-count{margin:14px 0 16px}
