@@ -10,11 +10,25 @@ nav{grid-area:nav;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-sta
 nav button{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
 nav button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#who{grid-area:who;justify-self:end;font-size:13px;color:var(--dim)}
+#who{grid-area:who;justify-self:end;font-size:13px;color:var(--dim);display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+.usdt-corner{display:inline-flex;align-items:center;gap:6px;order:-1;flex:0 0 auto;padding:2px 2px 2px 8px;border:1px solid var(--ln);border-radius:999px;background:#fff;color:var(--ink);font-size:12px;line-height:1.2}
+.usdt-px{font-variant-numeric:tabular-nums;white-space:nowrap}
+.usdt-chg{font-weight:700}
+.usdt-chg.up{color:#15803d}
+.usdt-chg.down{color:#c2410c}
+.usdt-go{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;text-decoration:none;color:var(--blue);background:var(--soft);white-space:nowrap}
+.usdt-go:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+html[data-theme=dark] .usdt-corner{background:#1d1a14;color:var(--ink)}
+html[data-theme=dark] .usdt-go{color:#e8c979;background:#17150f}
+html[data-theme=dark] .usdt-chg.up{color:#7fd39a}
+html[data-theme=dark] .usdt-chg.down{color:#ff9a6b}
 @media(max-width:720px){
   nav{flex-direction:column;gap:12px}
   .navg{border-left:0;padding-left:0;padding-top:8px;border-top:1px solid var(--ln)}
   .navg:first-child{padding-top:0;border-top:0}
+  /* Admin chip lives in #who. On a phone that row is too narrow, so only the admin header stacks the name under the brand. */
+  .top.has-usdt{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "who" "nav"}
+  .top.has-usdt #who{justify-self:stretch;justify-content:flex-start}
 }
 @media screen and (max-width:720px){
   html[data-theme=dark] .navg{border-top-color:var(--ln)}

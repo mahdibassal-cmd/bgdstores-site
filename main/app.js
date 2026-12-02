@@ -37,6 +37,7 @@ const ROLEL = { admin: "Admin", vendedor: "Vendedor(a)", financeiro: "Financeiro
 /* permissões por papel (espelha public.role_perms no banco; o banco é quem garante) */
 const PERMS = { admin: ["admin", "vendas", "caixa", "financas", "estoque"], vendedor: ["vendas"], financeiro: ["caixa", "financas"], estoque: ["estoque"] };
 const can = p => !!me && String(p).split("|").some(x => (PERMS[me.role] || []).includes(x));
+const usdtSync = u => { if (globalThis.BAGDA_USDT) BAGDA_USDT.sync(u || null); };
 const $ = s => document.querySelector(s);
 const app = $("#app");
 const banner = (ok, html) => { document.querySelectorAll(".nb").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "nb noprint"; d.setAttribute("role", ok ? "status" : "alert"); d.style.cssText = `background:${ok ? "#15803d" : "#b91c1c"};color:#fff;padding:18px 20px;border-radius:12px;margin:0 0 14px;font-size:1.35em;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25)`; d.innerHTML = html; app.prepend(d); d.scrollIntoView({ block: "start" }); return d; };
@@ -1451,6 +1452,7 @@ async function boot() {
   try { me = await api.profile(); } catch { me = null; }
   if (!me || me.ativo === false) { await api.logout(); return viewLogin("Conta sem perfil ativo. Fale com o administrador."); }
   $("#who").textContent = `${me.nome} (${me.handle}) · ${ROLEL[me.role] || me.role}`;
+  usdtSync(me);
   $("#nav").hidden = false;
   if (window.BGDSwitch) BGDSwitch.mount(me, MOCK ? "mb@demo.local" : await api.email().catch(() => ""));
   document.querySelectorAll("nav button[data-p]").forEach(b => b.hidden = !can(b.dataset.p));
@@ -1525,12 +1527,14 @@ $("#sair").onclick = async () => {
 };
 
 function viewNaoConfigurado() {
+  usdtSync(null);
   $("#nav").hidden = true;
   app.innerHTML = `<div class="card login"><h2>Sistema ainda não configurado</h2>
   <p>O banco de dados da BAGDA STORES ainda não foi conectado. Preencha <code>loja/config.js</code> com a URL e a chave <b>publishable</b> do projeto Supabase e rode os SQL de <code>supabase-loja/</code> (veja <code>docs/LOJA-SETUP.md</code>).</p>
   <p class="muted">Para ver uma demonstração com dados fictícios: <a href="?mock=admin&auto=1">admin</a> · <a href="?mock=vendedor&auto=1">vendedor</a> · <a href="?mock=financeiro&auto=1">financeiro</a></p></div>`;
 }
 function viewBloqueado() {
+  usdtSync(null);
   $("#nav").hidden = true; $("#who").textContent = "";
   app.innerHTML = `<div class="card login"><h2>Sistema bloqueado</h2><p class="muted">O sistema foi bloqueado por segurança. Fale com o responsável.</p><button class="btn ghost" id="x">Sair</button></div>`;
   $("#x").onclick = async () => { await api.logout(); location.reload(); };
@@ -1565,6 +1569,7 @@ function wireSec() {
   const so = $("#so"); if (so) so.onclick = async () => { if (!confirm("Encerrar TODAS as sessões (inclusive a sua)? Todos terão que entrar de novo em até 1 hora.")) return; try { const n = await api.signoutAll(); toast(n + " sessões encerradas"); await api.logout(); location.reload(); } catch (e) { toast(e.message); } };
 }
 function viewCriarSenha() {
+  usdtSync(null);
   $("#nav").hidden = true; $("#who").textContent = "";
   app.innerHTML = `<div class="card login"><h2>Criar sua senha</h2>
   <p class="muted">Bem-vindo(a) ao Sistema BAGDA. Crie uma senha com pelo menos 12 caracteres, incluindo letra maiúscula, minúscula, número e símbolo.</p>
@@ -1583,6 +1588,7 @@ function viewCriarSenha() {
     catch (e) { ev.submitter.disabled = false; $("#m").textContent = /weak|leaked|pwned/i.test(e.message) ? "Senha fraca ou já vazada na internet. Escolha outra." : "Não foi possível salvar: " + e.message; } };
 }
 function viewLogin(msg) {
+  usdtSync(null);
   $("#nav").hidden = true; $("#who").textContent = "";
   app.innerHTML = `<div class="card login"><h2>Entrar no Sistema</h2>
   <p class="muted">Acesso restrito à equipe BAGDA. Digite seu nome e senha. Contas são criadas pelo administrador.</p>
@@ -1596,6 +1602,7 @@ function viewLogin(msg) {
 }
 
 async function viewMfaEnroll() {
+  usdtSync(null);
   $("#nav").hidden = true; $("#who").textContent = "";
   app.innerHTML = `<div class="card login"><h2>Ative a verificação em 2 etapas</h2>
   <p class="muted">Para entrar no sistema é obrigatório ativar o 2FA. Use Google Authenticator, Microsoft Authenticator ou similar. Depois de confirmar o código, você entra normalmente a cada login.</p>
@@ -1615,6 +1622,7 @@ async function viewMfaEnroll() {
 }
 
 async function viewMfaChallenge() {
+  usdtSync(null);
   const f = (await api.factors()).find(x => x.status === "verified");
   app.innerHTML = `<div class="card login"><h2>Verificação em 2 etapas</h2><p class="muted">Digite o código de 6 dígitos do seu app autenticador.</p>
   <form id="f"><input id="c" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button class="btn">Confirmar</button></form>
