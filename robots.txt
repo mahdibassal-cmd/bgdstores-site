@@ -6,5 +6,6 @@ Disallow: /sistema/
 Disallow: /loja/
 Disallow: /kiosk/
 Disallow: /main/
+Disallow: /mrb/
 
 Sitemap: https://bgdstores.com/sitemap.xml
