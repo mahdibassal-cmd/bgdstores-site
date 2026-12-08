@@ -26,9 +26,14 @@
   function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || ICONS.tag) + '</svg>'; }
 
   document.querySelectorAll('.js-wa').forEach(function (a) { a.href = wa(C.storesMessage); });
+  var gtaHero = document.querySelector('.gta-hero');
   var gtaWa = $('gta-wa');
-  if (gtaWa) gtaWa.href = wa('Olá! Quero reservar o GTA VI (PS5) no 3º lote da pré-venda por R$ 399,99.');
+  var gtaOut = gtaHero && gtaHero.classList.contains('is-out');
+  if (gtaWa) gtaWa.href = wa(gtaOut
+    ? 'Olá! O GTA VI (PS5) da pré-venda está esgotado no site. Pode me avisar quando chegar?'
+    : 'Olá! Quero reservar o GTA VI (PS5) no 3º lote da pré-venda por R$ 399,99.');
   (function gtaCountdown() {
+    if (gtaOut) return;
     var TARGET = new Date('2026-11-16T00:00:00-03:00').getTime();
     var root = $('gta-count'), digits = $('gta-digits'), open = $('gta-open'), label = $('gta-count-label');
     if (!root || !digits || !open) return;
@@ -149,13 +154,16 @@
     $('stat-count').textContent = PRODUCTS.length + D.perfumes.length;
     $('pf-grid').innerHTML = list.map(function (p) {
       var full = p.brand + ' ' + p.name + ' ' + p.size;
-      return '<article class="pcard pf' + (p.soldOut ? ' is-out' : '') + '">' +
-        '<a class="pvisual" href="perfumes/"><img src="perfumes/' + esc(p.photo) + '" alt="' + esc(full) + '" loading="' + LOAD + '" decoding="async"></a>' +
+      var sold = !!p.soldOut;
+      return '<article class="pcard pf' + (sold ? ' is-out' : '') + '">' +
+        '<a class="pvisual" href="perfumes/">' + (sold ? '<span class="sold-tag">ESGOTADO</span>' : '') + '<img src="perfumes/' + esc(p.photo) + '" alt="' + esc(full) + '" loading="' + LOAD + '" decoding="async"></a>' +
         '<p class="label mono">' + esc(p.brand) + ' · ' + esc(p.size) + '</p>' +
         '<h3>' + esc(p.name) + '</h3>' +
-        '<div class="prow"><span class="price">' + (p.soldOut ? 'Esgotado' : esc(p.priceLabel)) + '</span>' +
-        '<a class="btn btn-sm btn-gold mono" target="_blank" rel="noopener" href="' + wa(C.perfumesProduct.replace('{produto}', full).replace('{preco}', p.priceLabel)) + '">Pedir</a></div>' +
-        '</article>';
+        '<div class="prow"><span class="price">' + (sold ? 'Esgotado' : esc(p.priceLabel)) + '</span>' +
+        (sold
+          ? '<a class="soldwa" target="_blank" rel="noopener" href="' + wa('Olá! O perfume ' + full + ' está esgotado no site. Pode me avisar quando chegar?') + '">Avise-me no WhatsApp</a>'
+          : '<a class="btn btn-sm btn-gold mono" target="_blank" rel="noopener" href="' + wa(C.perfumesProduct.replace('{produto}', full).replace('{preco}', p.priceLabel)) + '">Pedir</a>') +
+        '</div></article>';
     }).join('');
   }
   if (window.BAGDA_DATA) teaser(); else window.addEventListener('load', teaser);
