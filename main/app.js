@@ -488,10 +488,10 @@ if (!MOCK && !CONFIGURED) {
 } else {
   $("#mockbar").hidden = false;
   const role = ["vendedor", "financeiro", "estoque", "totem"].includes(qs.get("mock")) ? qs.get("mock") : "admin";
-  const W = { admin: ["@mike", "Mike"], vendedor: ["@kaio", "Kaio"], financeiro: ["@pamela", "Pamela"], estoque: ["@rafa", "Rafa"], totem: ["@totem", "Totem Loja"] }[role];
+  const W = { admin: ["@admin_demo", "Admin Demo"], vendedor: ["@vend_demo", "Vendedor Demo"], financeiro: ["@fin_demo", "Financeiro Demo"], estoque: ["@estoque_demo", "Estoque Demo"], totem: ["@totem", "Totem Loja"] }[role];
   const meU = { id: "u-" + role, handle: W[0], nome: W[1], role, ativo: true };
-  const U = [meU, ...[["@sam", "Sam", "admin"], ["@hadi", "Hadi", "admin"], ["@bianca", "Bianca", "vendedor"], ["@suelen", "Suelen", "vendedor"], ["@leticia", "Leticia", "financeiro"]].map(([h, n, r]) => ({ id: "u" + h, handle: h, nome: n, role: r, ativo: true }))];
-  if (role !== "vendedor") U.push({ id: "u@kaio", handle: "@kaio", nome: "Kaio", role: "vendedor", ativo: true });
+  const U = [meU, ...[["@admin2_demo", "Admin 2 Demo", "admin"], ["@admin3_demo", "Admin 3 Demo", "admin"], ["@vend2_demo", "Vendedor 2 Demo", "vendedor"], ["@vend3_demo", "Vendedor 3 Demo", "vendedor"], ["@fin2_demo", "Financeiro 2 Demo", "financeiro"]].map(([h, n, r]) => ({ id: "u" + h, handle: h, nome: n, role: r, ativo: true }))];
+  if (role !== "vendedor") U.push({ id: "u@vend_demo", handle: "@vend_demo", nome: "Vendedor Demo", role: "vendedor", ativo: true });
   if (role !== "totem") U.push({ id: "u@totem", handle: "@totem", nome: "Totem Loja", role: "vendedor", ativo: true });
   const P = [["JBL-001", "JBL", "Flip 6", "Azul", 799], ["JBL-002", "JBL", "Go 4", "Preto", 349], ["XIA-001", "Xiaomi", "Redmi Buds 5", null, 199], ["XIA-002", "Xiaomi", "Redmi Note 13", "128GB", 1499],
     ["SAM-001", "Samsung", "Galaxy A15", "128GB", 1199], ["APL-001", "Apple", "AirPods 4", null, 1299], ["BAS-001", "Baseus", "Cabo USB-C 1m", null, 49.9], ["BAS-002", "Baseus", "Carregador 30W", null, 129],
@@ -500,8 +500,8 @@ if (!MOCK && !CONFIGURED) {
     ["BS-APL-280", "Apple", "MacBook Air M5", "13\" 16GB RAM 512GB", 12999, "Meia-noite"], ["BS-APL-281", "Apple", "MacBook Air M5", "15\" 24GB RAM 1TB", 16999, "Prateado"]]
     .map(([sku, marca, produto, tamanho, preco_venda, notas], i) => ({ sku, marca, produto, tamanho, preco_venda, notas: notas || null, fornecedor: sku.startsWith("BS-") ? "Distribuidora  Apple SP" : null, estoque: [5, 0, 8, 3, 0, 2, 20, 12, 6, 0, 9, 4, 3, 0, 1, 2, 4, 1][i], estoque_minimo: 2, ativo: true, origem: "Nacional", preco_usd: null }));
   const K = Object.fromEntries(P.map(p => [p.sku, Math.round(p.preco_venda * 0.6 * 100) / 100]));
-  const COT = [{ valor: 5.4, alterado_em: "2026-11-13T12:00:00.000Z", handle: "@mike", nome: "Mike" }];
-  const CX = [{ caixa_id: 1, nome: "Caixa Dinheiro", metodo: "dinheiro", somente_admin: false }, { caixa_id: 2, nome: "Caixa PIX (HX)", metodo: "pix", somente_admin: false }, { caixa_id: 3, nome: "Máquina Loja", metodo: "cartao", somente_admin: false }, { caixa_id: 10, nome: "LARANJIHA", metodo: null, somente_admin: false }, { caixa_id: 11, nome: "GETNET", metodo: null, somente_admin: false }, { caixa_id: 12, nome: "GASTOS LOJA", metodo: null, somente_admin: false }, { caixa_id: 13, nome: "PRIME", metodo: null, somente_admin: false }, { caixa_id: 14, nome: "CAIXA S2", metodo: null, somente_admin: false }, { caixa_id: 15, nome: "PRESTIGE ROSA", metodo: null, somente_admin: false }, { caixa_id: 16, nome: "BITLOG CONTAINER", metodo: null, somente_admin: true }, { caixa_id: 17, nome: "PAGAMENTO PRODUTOS", metodo: null, somente_admin: true }, { caixa_id: 18, nome: "COMPRA PRODUTOS", metodo: null, somente_admin: true }];
+  const COT = [{ valor: 5.4, alterado_em: "2026-11-13T12:00:00.000Z", handle: "@admin_demo", nome: "Admin Demo" }];
+  const CX = [{ caixa_id: 1, nome: "Caixa Dinheiro", metodo: "dinheiro", somente_admin: false }, { caixa_id: 2, nome: "Caixa PIX (HX)", metodo: "pix", somente_admin: false }, { caixa_id: 3, nome: "Máquina Loja", metodo: "cartao", somente_admin: false }, { caixa_id: 10, nome: "CAIXA EXEMPLO A", metodo: null, somente_admin: false }, { caixa_id: 11, nome: "CAIXA EXEMPLO B", metodo: null, somente_admin: false }, { caixa_id: 12, nome: "GASTOS LOJA", metodo: null, somente_admin: false }, { caixa_id: 13, nome: "PRIME", metodo: null, somente_admin: false }, { caixa_id: 14, nome: "CAIXA S2", metodo: null, somente_admin: false }, { caixa_id: 15, nome: "PRESTIGE ROSA", metodo: null, somente_admin: false }, { caixa_id: 16, nome: "BITLOG CONTAINER", metodo: null, somente_admin: true }, { caixa_id: 17, nome: "PAGAMENTO PRODUTOS", metodo: null, somente_admin: true }, { caixa_id: 18, nome: "COMPRA PRODUTOS", metodo: null, somente_admin: true }];
   const FINH = [];
   const COMP = [], CPAGTO = [];
   const CXE = [], AL = [], CR = [], N = [], IT = [], PG = [], MV = [], SE = [], PU = [], CL = [], FO = [], CP = [], CPG = [], RC = [], DV = [], DE = [{ sku: "APL-001", qtd: 10, custo: 780 }, { sku: "JBL-002", qtd: 4, custo: 210 }], DEM = [], DB = [], DBM = [], BE = [], IM = []; let CNO = 0; const cnum = c => "C-" + String(c).padStart(6, "0"); let id = 1, logged = qs.has("auto");
@@ -538,16 +538,16 @@ if (!MOCK && !CONFIGURED) {
     return nid; };
   const devolverItem = i => { if (i.origem === "especial") { let d = DE.find(x => x.sku === i.sku); if (!d) DE.push(d = { sku: i.sku, qtd: 0, custo: i.custo || 0 }); d.qtd += i.qtd; } else if (i.origem === "brascol") { let d = DB.find(x => x.sku === i.sku); if (!d) DB.push(d = { sku: i.sku, qtd: 0, custo_usd: i.custo_usd || 0 }); d.qtd += i.qtd; } else { const p = P.find(x => x.sku === i.sku); if (p) p.estoque += i.qtd; } };
   const ready = Promise.resolve().then(() => {
-    const kaio = U.find(u => u.handle === "@kaio") || meU, bia = U.find(u => u.handle === "@bianca");
+    const kaio = U.find(u => u.handle === "@vend_demo") || meU, bia = U.find(u => u.handle === "@vend2_demo");
     const H = h => new Date(Date.now() - h * 36e5).toISOString();
     mkNota([{ sku: "JBL-001", qtd: 1, preco_vendido: 799 }], [{ metodo: "cartao", valor: 799 }], "Cliente A", kaio, H(30));
     mkNota([{ sku: "XIA-001", qtd: 1, preco_vendido: 199 }, { sku: "BAS-001", qtd: 2, preco_vendido: 49.9 }], [{ metodo: "pix", valor: 200 }, { metodo: "dinheiro", valor: 98.8 }], null, bia, H(3));
     mkNota([{ sku: "ANK-001", qtd: 1, preco_vendido: 199 }], [{ metodo: "dinheiro", valor: 199 }], null, kaio, H(1));
     CL.push({ id: 1, nome: "Maria Souza", doc: "52998224725", telefone: "(11) 99999-0000", email: "maria@exemplo.com", endereco: "Rua das Flores, 10", obs: "", ativo: true }, { id: 2, nome: "João Lima", doc: null, telefone: "(11) 98888-1111", email: "", endereco: "", obs: "", ativo: true });
     mkNota([{ sku: "XIA-002", qtd: 1, preco_vendido: 1199 }], [{ metodo: "prazo", valor: 899 }, { metodo: "pix", valor: 300 }], null, kaio, H(26), 1);
-    N.push({ frete: 80, caxinha_natal: 0, local_pagamento: null, obs_pagamento: "DÍVIDA ANTERIOR", cliente_id: 1, nota_id: 9101, data: "2026-01-02", created_at: H(400), cliente: "Maria Souza", status: "ativa", total: 80, handle: "@mike", nome: "Mike", pagamento: "prazo", vencimento: null, sem_vencimento: true });
+    N.push({ frete: 80, caxinha_natal: 0, local_pagamento: null, obs_pagamento: "DÍVIDA ANTERIOR", cliente_id: 1, nota_id: 9101, data: "2026-01-02", created_at: H(400), cliente: "Maria Souza", status: "ativa", total: 80, handle: "@admin_demo", nome: "Admin Demo", pagamento: "prazo", vencimento: null, sem_vencimento: true });
     PG.push({ nota_id: 9101, metodo: "prazo", valor: 80 });
-    N.push({ frete: 0, caxinha_natal: 0, local_pagamento: null, obs_pagamento: null, cliente_id: null, nota_id: 9102, data: "2026-01-03", created_at: H(390), cliente: "Maria Souza", status: "ativa", total: 50, handle: "@mike", nome: "Mike", pagamento: "prazo", vencimento: null, sem_vencimento: true });
+    N.push({ frete: 0, caxinha_natal: 0, local_pagamento: null, obs_pagamento: null, cliente_id: null, nota_id: 9102, data: "2026-01-03", created_at: H(390), cliente: "Maria Souza", status: "ativa", total: 50, handle: "@admin_demo", nome: "Admin Demo", pagamento: "prazo", vencimento: null, sem_vencimento: true });
     PG.push({ nota_id: 9102, metodo: "prazo", valor: 50 });
     CL.push({ id: 3, nome: "Eduardo Corajoso dos Santos Comércio de Eletrônicos e Acessórios", doc: null, telefone: "(11) 97777-2222", email: "", endereco: "", obs: "", ativo: true });
     mkNota([{ sku: "BAS-002", qtd: 1, preco_vendido: 25155 }], [{ metodo: "pix", valor: 25155 }], null, bia || kaio, H(0.5)); /* como a 000021: PIX por engano, sem cliente */
@@ -559,7 +559,7 @@ if (!MOCK && !CONFIGURED) {
     const dAdd = (n) => PZ ? PZ.addDays(hj, n) : hj;
     const seedPrazo = (cli, nome, valor, venc, data, alloc, dias) => {
       const nid = id++;
-      N.push({ frete: 0, caxinha_natal: 0, local_pagamento: null, obs_pagamento: null, cliente_id: cli, nota_id: nid, data: data || venc || hj, created_at: (data || hj) + "T12:00:00-03:00", cliente: nome, status: "ativa", total: valor, handle: "@kaio", nome: "Kaio", pagamento: "prazo", prazo_dias: dias == null ? null : dias, vencimento: venc || null, sem_vencimento: !venc });
+      N.push({ frete: 0, caxinha_natal: 0, local_pagamento: null, obs_pagamento: null, cliente_id: cli, nota_id: nid, data: data || venc || hj, created_at: (data || hj) + "T12:00:00-03:00", cliente: nome, status: "ativa", total: valor, handle: "@vend_demo", nome: "Vendedor Demo", pagamento: "prazo", prazo_dias: dias == null ? null : dias, vencimento: venc || null, sem_vencimento: !venc });
       const pr = P.find(x => x.sku === "JBL-001") || P[0];
       if (pr) IT.push({ sale_id: id++, nota_id: nid, sku: pr.sku, marca: pr.marca, produto: pr.produto, tamanho: pr.tamanho, qtd: 1, preco_vendido: valor, total: valor, origem: "principal" });
       PG.push({ nota_id: nid, metodo: "prazo", valor });
@@ -579,7 +579,7 @@ if (!MOCK && !CONFIGURED) {
     seedPrazo(2, "João Lima", 420, hj, dAdd(-1), 0, 1);
     seedPrazo(6, "Sofia Prado", 1500, dAdd(15), hj, 0, 15);
     seedPrazo(7, "Pedro Pago", 400, dAdd(-10), dAdd(-17), 400, 7);
-    mov(1, "entrada", 200, "Fundo de troco", null, U[0], H(5)); mov(1, "saida", 35, "Compra de material de limpeza", null, U[0], H(2)); mov(1, "entrada", 150, "Recebimento cliente Maria Souza", null, U[0], H(1)); MV[MV.length - 1].cliente = "Maria Souza"; mov(3, "entrada", 28600, "DANIEL IPHONE DUO", null, U.find(u => /pamela/i.test(u.handle || "")) || U[0], H(0.2)); MV[MV.length - 1].forma = "cartao";
+    mov(1, "entrada", 200, "Fundo de troco", null, U[0], H(5)); mov(1, "saida", 35, "Compra de material de limpeza", null, U[0], H(2)); mov(1, "entrada", 150, "Recebimento cliente Maria Souza", null, U[0], H(1)); MV[MV.length - 1].cliente = "Maria Souza"; mov(3, "entrada", 28600, "CLIENTE IPHONE DUO", null, U.find(u => /fin_demo/i.test(u.handle || "")) || U[0], H(0.2)); MV[MV.length - 1].forma = "cartao";
     mov(17, "entrada", 25000, "Saldo PAGAMENTO PRODUTOS", null, U[0], H(8)); mov(1, "entrada", 4000, "Reforço compras", null, U[0], H(8)); mov(14, "entrada", 3000, "Saldo CAIXA S2", null, U[0], H(7)); mov(15, "entrada", 2200, "Saldo PRESTIGE ROSA", null, U[0], H(7));
     mov(18, "saida", 8000, "Dívida Compra C-009010 — Distribuidora Tech SP", null, U[0], H(2));
     mov(1, "entrada", 9000, "ENTRADA ANTIGA oculta do financeiro", null, U[0], new Date(Date.now() - 10 * 864e5).toISOString());
@@ -601,9 +601,9 @@ if (!MOCK && !CONFIGURED) {
   U.forEach((u, i) => { if (u.role !== "estoque") enrollDemo(u, 0.1 + i * 0.05); });
   const atDay = (ymd, hh, mm) => new Date(ymd + "T" + String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0") + ":00-03:00").toISOString();
   const punchDemo = (u, ymd, tipo, hh, mm, origem) => PONTOregs.push({ id: pontoId++, user_id: u.id, handle: u.handle, nome: u.nome, tipo, registrado_em: atDay(ymd, hh, mm), data_sp: ymd, foto_path: u.id + "/" + tipo + ".jpg", score: 0.12, match_ok: true, origem: origem || "app", excluido: false });
-  const ka = U.find(u => /kaio/i.test(u.handle)) || U.find(u => u.role === "vendedor");
-  const mik = U.find(u => /mike/i.test(u.handle)) || U.find(u => u.role === "admin");
-  const pamu = U.find(u => /pamela/i.test(u.handle));
+  const ka = U.find(u => /vend_demo/i.test(u.handle)) || U.find(u => u.role === "vendedor");
+  const mik = U.find(u => /admin_demo/i.test(u.handle)) || U.find(u => u.role === "admin");
+  const pamu = U.find(u => /fin_demo/i.test(u.handle));
   const y = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
   const mk = (n) => y + "-" + String(n).padStart(2, "0");
   if (ka) { punchDemo(ka, mk(3), "entrada", 8, 4); punchDemo(ka, mk(3), "saida_almoco", 12, 2); punchDemo(ka, mk(3), "volta_almoco", 13, 5); punchDemo(ka, mk(3), "saida", 18, 8); punchDemo(ka, mk(4), "entrada", 8, 22); punchDemo(ka, mk(4), "saida", 18, 1); }
@@ -1597,7 +1597,7 @@ function viewLogin(msg) {
   $("#nav").hidden = true; $("#who").textContent = "";
   app.innerHTML = `<div class="card login"><h2>Entrar no Sistema</h2>
   <p class="muted">Acesso restrito à equipe BAGDA. Digite seu nome e senha. Contas são criadas pelo administrador.</p>
-  <form id="f"><label>Nome ou e-mail</label><input id="e" autocomplete="username" autocapitalize="none" placeholder="Seu nome (ex.: Kaio) ou e-mail" required>
+  <form id="f"><label>Nome ou e-mail</label><input id="e" autocomplete="username" autocapitalize="none" placeholder="Seu nome (ex.: Ana) ou e-mail" required>
   <label>Senha</label><input id="p" type="password" autocomplete="current-password" minlength="10" required>
   <button class="btn">Entrar</button></form><p class="warn" id="m">${esc(msg || "")}</p></div>`;
   let fails = 0;

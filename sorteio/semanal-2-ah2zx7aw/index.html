@@ -31,7 +31,9 @@ li{margin:6px 0}
 <p class="fine">Cada comentário confirmado vale 1 participação. Esta lista não significa que todos os comentários mais recentes já foram apurados.</p>
 <h2>Prêmios</h2>
 <ol id="prizes"></ol>
-<p id="who">Carregando a lista…</p>
+<form id="uf" style="display:flex;gap:8px;margin:12px 0"><input id="code" type="password" autocomplete="off" placeholder="Código de acesso" style="flex:1;font-size:18px;padding:10px;border-radius:8px;border:0"><button type="submit" style="width:auto;font-size:18px;padding:10px 16px">Abrir lista</button></form>
+<p id="cerr" hidden>Código incorreto. Tente de novo.</p>
+<p id="who">Digite o código para abrir a lista.</p>
 <p id="won-prize"></p>
 <p id="next"></p>
 <button type="button" id="btn" disabled>SORTEAR</button>
@@ -116,8 +118,42 @@ btn.addEventListener('click', () => {
   render();
 });
 
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decryptParticipants(enc, code) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(enc.salt), iterations: enc.iter }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, k, b64(enc.ct))));
+}
+let started = false;
+async function start(code) {
+  if (started) return;
+  let pool;
+  try {
+    pool = await (await fetch('./pool.json', { cache: 'no-store' })).json();
+  } catch (e) {
+    block('Não foi possível carregar a lista. Nenhum nome foi sorteado.');
+    return;
+  }
+  try {
+    pool.participants = await decryptParticipants(pool.participantsEnc, code);
+  } catch (e) {
+    document.getElementById('cerr').hidden = false;
+    return;
+  }
+  started = true;
+  document.getElementById('cerr').hidden = true;
+  document.getElementById('uf').style.display = 'none';
+  try { sessionStorage.setItem('sem2c', code); } catch (e) {}
+  load(pool);
+}
+document.getElementById('uf').addEventListener('submit', (e) => {
+  e.preventDefault();
+  start(document.getElementById('code').value.trim());
+});
+try { const c = sessionStorage.getItem('sem2c'); if (c) start(c); } catch (e) {}
+
+function load(pool) {
 try {
-  const pool = await (await fetch('./pool.json', { cache: 'no-store' })).json();
   const people = eligiblePool(pool.participants, []);
   const sum = people.reduce((s, p) => s + p.entries, 0);
   prizes = Array.isArray(pool.prizes) ? pool.prizes : [];
@@ -153,6 +189,7 @@ try {
   }
 } catch (e) {
   block('Não foi possível carregar a lista. Nenhum nome foi sorteado.');
+}
 }
 </script>
 </body>
