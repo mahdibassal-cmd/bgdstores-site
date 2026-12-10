@@ -107,6 +107,9 @@
     var price = v ? v.price : p.price;
     return C.storesProduct.replace('{produto}', name).replace('{preco}', price);
   }
+  function notifyMsg(name) {
+    return 'Olá, BAGDA STORES! O produto ' + name + ' está esgotado no site. Pode me avisar quando chegar?';
+  }
   function variantSelect(p, i, selected) {
     if (!p.variants || p.variants.length < 2) return '';
     return '<label class="vsel"><span class="mono vsel-l">Variação</span><select data-vsel="' + i + '" aria-label="Variação de ' + esc(p.name) + '">' +
@@ -126,15 +129,20 @@
       var vi = pricedIndex(p);
       var v = variantAt(p, vi);
       var price = v ? v.price : p.price;
-      return '<article class="pcard">' +
-        '<button class="pvisual pv-open' + (p.image ? '' : ' is-ph') + '" type="button" data-pv="' + i + '" aria-label="Ver ' + esc(p.name) + ' e calcular frete">' + vis + '</button>' +
+      var sold = !!p.soldOut;
+      return '<article class="pcard' + (sold ? ' is-out' : '') + '">' +
+        '<button class="pvisual pv-open' + (p.image ? '' : ' is-ph') + '" type="button" data-pv="' + i + '" aria-label="Ver ' + esc(p.name) + (sold ? ' (esgotado)' : ' e calcular frete') + '">' +
+        (sold ? '<span class="sold-tag">ESGOTADO</span>' : '') + vis + '</button>' +
         '<p class="label mono">' + esc(p.category) + '</p>' +
-        (p.promo ? '<span class="fire-promo">🔥 ' + esc(p.promo) + '</span>' : '') +
+        (p.promo && !sold ? '<span class="fire-promo">🔥 ' + esc(p.promo) + '</span>' : '') +
         '<h3><button class="pv-open pv-name" type="button" data-pv="' + i + '">' + esc(p.name) + '</button></h3>' +
-        variantSelect(p, i, vi) +
-        '<div class="prow"><span class="price" data-vprice>' + esc(price) + '</span>' +
-        '<a class="btn btn-sm mono" data-vwa target="_blank" rel="noopener" href="' + wa(buyMsg(p, v)) + '">Pedir no WhatsApp</a></div>' +
-        '<button class="pv-open pv-frete mono" type="button" data-pv="' + i + '">Frete e entrega →</button>' +
+        (sold ? '' : variantSelect(p, i, vi)) +
+        '<div class="prow"><span class="price" data-vprice>' + (sold ? 'Esgotado' : esc(price)) + '</span>' +
+        (sold
+          ? '<a class="soldwa" target="_blank" rel="noopener" href="' + wa(notifyMsg(p.name)) + '">Avise-me no WhatsApp</a>'
+          : '<a class="btn btn-sm mono" data-vwa target="_blank" rel="noopener" href="' + wa(buyMsg(p, v)) + '">Pedir no WhatsApp</a>') +
+        '</div>' +
+        (sold ? '' : '<button class="pv-open pv-frete mono" type="button" data-pv="' + i + '">Frete e entrega →</button>') +
         '</article>';
     }).join('');
     $('el-count').textContent = list.length + ' itens';
@@ -196,19 +204,23 @@
     var v = variantAt(p, vi);
     var price = v ? v.price : p.price;
     var pay = payLink(p);
-    var priced = priceNumOf(price) > 0;
+    var sold = !!p.soldOut;
+    var priced = !sold && priceNumOf(price) > 0;
     var vis = p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" decoding="async">' : '<div class="ph">' + svg(p.icon) + '<span class="mono">Foto em breve</span></div>';
-    $('pv-body').innerHTML = '<div class="pv-grid"><div class="pv-pic' + (p.image ? '' : ' is-ph') + '">' + vis + '</div><div class="pv-txt">' +
+    $('pv-body').innerHTML = '<div class="pv-grid"><div class="pv-pic' + (p.image ? '' : ' is-ph') + (sold ? ' is-out' : '') + '">' +
+      (sold ? '<span class="sold-tag">ESGOTADO</span>' : '') + vis + '</div><div class="pv-txt">' +
       '<p class="label mono">' + esc(p.category) + '</p><h3 class="pv-h">' + esc(p.name) + '</h3>' +
-      (p.promo ? '<span class="fire-promo">🔥 ' + esc(p.promo) + '</span>' : '') +
-      variantSelect(p, i, vi) +
-      '<p class="pv-price" data-vprice>' + esc(price) + '</p><p class="pv-pay muted">' + esc(C.payment) + '. Loja física no Brás · 08:00–17:30.</p>' +
-      '<a class="btn btn-wa mono" data-vwa target="_blank" rel="noopener" href="' + wa(buyMsg(p, v)) + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Pedir no WhatsApp</a>' +
-      '<div data-vcart>' + (priced ? cartHTML(p, v) : '') + '</div>' +
-      (priced && pay ? '<a class="btn btn-gold btn-pay mono" data-vpay target="_blank" rel="noopener" href="' + esc(pay) + '">Pagar · PIX ou cartão</a><p class="pv-paynote mono">PIX, débito ou crédito em até 12x · Frete combinado no WhatsApp</p>' : '') +
+      (p.promo && !sold ? '<span class="fire-promo">🔥 ' + esc(p.promo) + '</span>' : '') +
+      (sold ? '' : variantSelect(p, i, vi)) +
+      '<p class="pv-price' + (sold ? ' is-sold' : '') + '" data-vprice>' + (sold ? 'Esgotado' : esc(price)) + '</p><p class="pv-pay muted">' +
+      (sold ? 'Produto esgotado. Avisamos no WhatsApp quando chegar.' : esc(C.payment) + '. Loja física no Brás · 08:00–17:30.') + '</p>' +
+      '<a class="btn btn-wa mono" data-vwa target="_blank" rel="noopener" href="' + wa(sold ? notifyMsg(p.name) : buyMsg(p, v)) + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>' +
+      (sold ? 'Avise-me no WhatsApp' : 'Pedir no WhatsApp') + '</a>' +
+      (sold ? '' : '<div data-vcart>' + (priced ? cartHTML(p, v) : '') + '</div>') +
+      (!sold && priced && pay ? '<a class="btn btn-gold btn-pay mono" data-vpay target="_blank" rel="noopener" href="' + esc(pay) + '">Pagar · PIX ou cartão</a><p class="pv-paynote mono">PIX, débito ou crédito em até 12x · Frete combinado no WhatsApp</p>' : '') +
       '<ul class="pv-dlv"><li><b>Fast Entrega</b> · moto no mesmo dia em São Paulo</li><li><b>Retire grátis</b> na loja · Brás · 08:00–17:30</li><li><b>SEDEX para SP e todo o Brasil</b> · frete calculado no WhatsApp</li></ul>' +
-      (F ? F.box({ id: 'p' + i, item: v ? p.name + ' (' + v.label + ')' : p.name, price: price }) : '') +
-      '<p class="pv-note mono">Preço de varejo do site. Estoque confirmado no WhatsApp.</p></div></div>';
+      (!sold && F ? F.box({ id: 'p' + i, item: v ? p.name + ' (' + v.label + ')' : p.name, price: price }) : '') +
+      '<p class="pv-note mono">' + (sold ? 'Esgotado no momento.' : 'Preço de varejo do site. Estoque confirmado no WhatsApp.') + '</p></div></div>';
     lastFocus = document.activeElement;
     pv.classList.add('open'); pv.setAttribute('aria-hidden', 'false'); document.body.classList.add('pv-lock');
     pv.querySelector('.pv-box').scrollTop = 0; setTimeout(function () { pv.querySelector('.pv-x').focus(); }, 60);

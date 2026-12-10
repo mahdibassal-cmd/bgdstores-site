@@ -1870,7 +1870,7 @@
   <g:description>Creme hidratante com 5 ceramidas e ácido hialurônico para fortalecer a barreira da pele seca e sensível. Original, na BAGDA PERFUMES (Brás, São Paulo).</g:description>
   <g:link>https://bgdstores.com/beleza/</g:link>
   <g:image_link>https://bgdstores.com/perfumes/img/beauty/celimax-dual-barrier-cream.jpg</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>99.99 BRL</g:price>
   <g:brand>Celimax</g:brand>
   <g:condition>new</g:condition>
@@ -2028,7 +2028,7 @@
   <g:description>Rastreador compatível com iPhone (buscador) · Smart &amp; Tech. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
   <g:link>https://bgdstores.com/#eletronicos</g:link>
   <g:image_link>https://bgdstores.com/img/eletronicos/rastreador-compat-vel-com-iphone-buscador.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>55.00 BRL</g:price>
   <g:brand>Genérico</g:brand>
   <g:condition>new</g:condition>
@@ -2041,7 +2041,7 @@
   <g:description>Oura Ring 5 tamanho 7, Gold · Wearables. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
   <g:link>https://bgdstores.com/#eletronicos</g:link>
   <g:image_link>https://bgdstores.com/img/eletronicos/oura-ring-5-tamanho-7-gold.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>3629.99 BRL</g:price>
   <g:brand>Oura</g:brand>
   <g:condition>new</g:condition>
@@ -2101,7 +2101,7 @@
   <g:description>Oura Ring 5 tamanho 10, Silver · Wearables. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
   <g:link>https://bgdstores.com/#eletronicos</g:link>
   <g:image_link>https://bgdstores.com/img/eletronicos/oura-ring-5-tamanho-10-silver.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>3299.99 BRL</g:price>
   <g:brand>Oura</g:brand>
   <g:condition>new</g:condition>
@@ -2118,18 +2118,6 @@
   <g:brand>Google</g:brand>
   <g:condition>new</g:condition>
   <g:google_product_category>Electronics</g:google_product_category>
-</item>
-<item>
-  <g:id>el-garmin-170-music-white</g:id>
-  <g:title>Garmin 170 Music (White)</g:title>
-  <g:description>Garmin 170 Music (White) · Smartwatches. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
-  <g:link>https://bgdstores.com/#eletronicos</g:link>
-  <g:image_link>https://bgdstores.com/img/eletronicos/garmin-170-music-white.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
-  <g:price>1925.00 BRL</g:price>
-  <g:brand>Garmin</g:brand>
-  <g:condition>new</g:condition>
-  <g:google_product_category>Electronics &gt; Electronics Accessories</g:google_product_category>
 </item>
 <item>
   <g:id>el-huawei-watch-gt5-41mm-feminino-white-gold-brown-woven</g:id>
@@ -2260,7 +2248,7 @@
   <g:description>Logitech MK250 teclado + mouse sem fio · Notebooks &amp; Periféricos. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
   <g:link>https://bgdstores.com/#eletronicos</g:link>
   <g:image_link>https://bgdstores.com/img/eletronicos/logitech-mk250-teclado-mouse-sem-fio.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>142.99 BRL</g:price>
   <g:brand>Logitech</g:brand>
   <g:condition>new</g:condition>
@@ -2284,7 +2272,7 @@
   <g:description>AirFryer Ninja Pro · Cozinha &amp; Casa. Na BAGDA STORES (Mega Polo Brás, São Paulo). Retire na loja ou receba em SP.</g:description>
   <g:link>https://bgdstores.com/#eletronicos</g:link>
   <g:image_link>https://bgdstores.com/img/eletronicos/airfryer-ninja-pro.webp</g:image_link>
-  <g:availability>in_stock</g:availability>
+  <g:availability>out_of_stock</g:availability>
   <g:price>1265.00 BRL</g:price>
   <g:brand>Ninja</g:brand>
   <g:condition>new</g:condition>

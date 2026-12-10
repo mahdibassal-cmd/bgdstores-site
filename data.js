@@ -83,7 +83,8 @@ const PRODUCTS = [
   "price": "R$ 55,00",
   "icon": "tag",
   "image": "img/eletronicos/rastreador-compat-vel-com-iphone-buscador.webp",
-  "imageSource": "Foto MB — X-Cell XC-TAG-02, redondo (foto de estúdio: perspectiva, cor e fundo tratados)"
+  "imageSource": "Foto MB — X-Cell XC-TAG-02, redondo (foto de estúdio: perspectiva, cor e fundo tratados)",
+  "soldOut": true
  },
  {
   "name": "Oura Ring 5 tamanho 7, Gold",
@@ -91,7 +92,8 @@ const PRODUCTS = [
   "price": "R$ 3.629,99",
   "icon": "ring",
   "image": "img/eletronicos/oura-ring-5-tamanho-7-gold.webp",
-  "imageSource": "Oura — ouraring.com (Oura Ring 5 Gold)"
+  "imageSource": "Oura — ouraring.com (Oura Ring 5 Gold)",
+  "soldOut": true
  },
  {
   "name": "Oura Ring 5 tamanho 7, Rose",
@@ -131,7 +133,8 @@ const PRODUCTS = [
   "price": "R$ 3.299,99",
   "icon": "ring",
   "image": "img/eletronicos/oura-ring-5-tamanho-10-silver.webp",
-  "imageSource": "Oura — ouraring.com (Oura Ring 5 Silver)"
+  "imageSource": "Oura — ouraring.com (Oura Ring 5 Silver)",
+  "soldOut": true
  },
  {
   "name": "Google Fit Air (pulseira)",
@@ -140,14 +143,6 @@ const PRODUCTS = [
   "icon": "ring",
   "image": "img/eletronicos/google-fit-air-pulseira.webp",
   "imageSource": "Google — blog.google (Fitbit Air, pulseiras Active)"
- },
- {
-  "name": "Garmin 170 Music (White)",
-  "category": "Smartwatches",
-  "price": "R$ 1.925,00",
-  "icon": "watch",
-  "image": "img/eletronicos/garmin-170-music-white.webp",
-  "imageSource": "Garmin — garmin.co.jp (Forerunner 170 Music Whitestone)"
  },
  {
   "name": "Huawei Watch GT5 41mm feminino (White & Gold / Brown Woven)",
@@ -235,7 +230,8 @@ const PRODUCTS = [
   "price": "R$ 142,99",
   "icon": "keyboard",
   "image": "img/eletronicos/logitech-mk250-teclado-mouse-sem-fio.webp",
-  "imageSource": "Logitech — logitech.com (MK250 Graphite)"
+  "imageSource": "Logitech — logitech.com (MK250 Graphite)",
+  "soldOut": true
  },
  {
   "name": "Logitech MK470 teclado + mouse sem fio",
@@ -251,7 +247,8 @@ const PRODUCTS = [
   "price": "R$ 1.265,00",
   "icon": "fryer",
   "image": "img/eletronicos/airfryer-ninja-pro.webp",
-  "imageSource": "Ninja — ninjakitchen.com (Air Fryer Pro AF141)"
+  "imageSource": "Ninja — ninjakitchen.com (Air Fryer Pro AF141)",
+  "soldOut": true
  },
  {
   "name": "AirFryer Ninja Foodi",
@@ -289,7 +286,6 @@ const PAY_LINKS = {
   "oura-ring-5-tamanho-9-black": "https://pag.getnet.com.br/2TbrhXb-y",
   "oura-ring-5-tamanho-10-silver": "https://pag.getnet.com.br/Y6olLtNp4",
   "google-fit-air-pulseira": "https://pag.getnet.com.br/kDSAMMQYo",
-  "garmin-170-music-white": "https://pag.getnet.com.br/ViRs3Hra0",
   "huawei-watch-gt5-41mm-feminino-white-gold-brown-woven": "https://pag.getnet.com.br/xzk0XPnrY",
   "huawei-watch-gt5-46mm-masculino-black-black-brown-prateado-b": "https://pag.getnet.com.br/ERn_mQ0ak",
   "airtag-nossa-marca": "https://pag.getnet.com.br/B7tZiZ4mX",
