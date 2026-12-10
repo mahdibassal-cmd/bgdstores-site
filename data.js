@@ -46,13 +46,20 @@ const PRODUCTS = [
   "imageSource": "Foto MB — X-Cell XC-MPD-06 Extra Grande (foto de estúdio: perspectiva, cor e fundo tratados)"
  },
  {
-  "name": "JBL Boombox 4 Black",
+  "name": "JBL Boombox 4 Preta",
   "category": "Áudio & Som",
-  "price": "Consulte",
-  "promo": "SUPER PROMO",
+  "price": "R$ 2.199,99",
   "icon": "speaker",
   "image": "img/eletronicos/jbl-boombox-4-black.webp",
-  "imageSource": "JBL — assets/jbl/official-p2.png"
+  "imageSource": "JBL — master catalog LS_JBL_BOOMBOX_4_HERO_BLACK_0019_x4.png (cn.jbl.com)"
+ },
+ {
+  "name": "JBL Boombox 4 Branca",
+  "category": "Áudio & Som",
+  "price": "R$ 2.299,99",
+  "icon": "speaker",
+  "image": "img/eletronicos/jbl-boombox-4-branca.webp",
+  "imageSource": "JBL — master catalog LS_JBL_BOOMBOX_4_HERO_WHITE_0019_x4.png (cn.jbl.com)"
  },
  {
   "name": "Hopestar A60 450W + 2 microfones",
@@ -265,6 +272,14 @@ const PAY_LINKS = {
   "hori-split-pad-pro-ergon-mico-para-nintendo-switch": "https://pag.getnet.com.br/Q2vl-YKEJ",
   "kit-gamer-teclado-mouse": "https://pag.getnet.com.br/jCw9eJ4uS",
   "mouse-pad-gamer-rgb": "https://pag.getnet.com.br/4UgOzRO3t",
+  /* PENDENTE — cada cor precisa do próprio link no portal Getnet (Santander).
+     Crie um link de pagamento com o valor exato e cole a URL https://pag.getnet.com.br/...
+     no lugar de "". Enquanto estiver vazio, o botão "Pagar" fica oculto e o pedido
+     segue pelo WhatsApp (e pelo carrinho, que também cai no WhatsApp).
+     Preta  → chave "jbl-boombox-4-black"  · R$ 2.199,99
+     Branca → chave "jbl-boombox-4-branca" · R$ 2.299,99 */
+  "jbl-boombox-4-black": "",
+  "jbl-boombox-4-branca": "",
   "hopestar-a60-450w-2-microfones": "https://pag.getnet.com.br/fSenl2bPf",
   "rastreador-compat-vel-com-iphone-buscador": "https://pag.getnet.com.br/BjY3ZZIvs",
   "oura-ring-5-tamanho-7-gold": "https://pag.getnet.com.br/17_4VU2r2",
