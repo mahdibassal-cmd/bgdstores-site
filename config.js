@@ -4,6 +4,16 @@
    ========================================================= */
 const WHATSAPP_NUMBER = '5511992873509'; // (11) 99287-3509
 
+/* Hero da home — botão Pagar do Armaf Club de Nuit Elite.
+   Cole aqui a URL criada no portal Getnet (https://pag.getnet.com.br/...).
+   Produto: "Armaf Club de Nuit Elite 105 ml"
+   Valor: R$ 239,99
+   O link cobra só o perfume. Frete e retirada não entram.
+   Vazio = a linha de R$ 239,99 e o botão Pagar ficam ocultos.
+   Com a URL https://pag.getnet.com.br/... aqui, os dois aparecem sozinhos.
+   Não use um link de outro valor. */
+const GETNET_CDN_ELITE = "";
+
 const SITE_CONFIG = {
   storesMessage:   'Olá, BAGDA STORES! Vim pelo site e quero mais informações.',
   storesProduct:   'Olá, BAGDA STORES! Quero o {produto} de {preco}, que vi no site. Entrega ou retirada na loja?',

@@ -32,6 +32,19 @@
   if (gtaWa) gtaWa.href = wa(gtaOut
     ? 'Olá! O GTA VI (PS5) da pré-venda está esgotado no site. Pode me avisar quando chegar?'
     : 'Olá! Quero reservar o GTA VI (PS5) no 3º lote da pré-venda por R$ 399,99.');
+  var cdnWa = $('cdn-wa');
+  if (cdnWa) cdnWa.href = wa('Olá! Quero comprar o perfume Armaf Club de Nuit Elite (105 ml) de R$ 219,99, que vi no site. Entrega ou retirada na loja?');
+  var cdnGetnet = $('cdn-getnet');
+  var cdnPay = $('cdn-pay');
+  if (cdnGetnet && cdnPay) {
+    var payUrl = (typeof GETNET_CDN_ELITE === 'string') ? GETNET_CDN_ELITE.trim() : '';
+    if (/^https:\/\/pag\.getnet\.com\.br\/\S+$/.test(payUrl)) {
+      cdnPay.href = payUrl;
+      cdnPay.target = '_blank';
+      cdnPay.rel = 'noopener';
+      cdnGetnet.hidden = false;
+    }
+  }
   (function gtaCountdown() {
     if (gtaOut) return;
     var TARGET = new Date('2026-11-16T00:00:00-03:00').getTime();
